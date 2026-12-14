@@ -1,5 +1,7 @@
 # besplatnyvpn.com
 
+![Mem Turandot](public/mem-turandot.png)
+
 Сайт-каталог бесплатных VPN и прокси на [Astro](https://astro.build) + Tailwind CSS 4.
 
 ## Команды
@@ -86,8 +88,6 @@
 | Tor Snowflake       | 🟡 | Может работать нестабильно, зависит от доступности прокси-мостов |
 
 ---
-
-![Mem Turandot](/mem-turandot.png)
 
 ## 📌 Дисклеймер
 
