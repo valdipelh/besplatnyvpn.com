@@ -60,6 +60,17 @@ const selected = [...vpns]
     </div>
   </section>
 
+  <section class="mx-auto max-w-3xl px-4 pb-4">
+    <h2 class="font-display text-2xl font-bold">Похожие подборки</h2>
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {landings.filter((l) => l.slug !== landing.slug).slice(0, 6).map((l) => (
+        <a href={`/${l.slug}`} class="card p-4 font-semibold hover:border-[var(--color-accent)]">
+          {l.h1}
+        </a>
+      ))}
+    </div>
+  </section>
+
   <section class="mx-auto max-w-3xl px-4 py-12">
     <h2 class="font-display text-2xl font-bold">Частые вопросы</h2>
     <div class="mt-6 space-y-4">

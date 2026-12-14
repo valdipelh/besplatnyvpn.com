@@ -19,7 +19,7 @@ const free = vpns.filter((v) => v.free);
 ---
 
 <PageLayout
-  title="Бесплатный VPN — рейтинг 2026: VPN и прокси для России, сравнение цены и качества"
+  title="Каталог бесплатных VPN и прокси для России — рейтинг цена/качество (2026)"
   description="Бесплатный VPN: честный рейтинг VPN и прокси-сервисов для России. Сравнение цены и качества, отзывы, подборки для ПК, Android, iPhone, Telegram и YouTube."
 >
   <JsonLd data={{
@@ -57,14 +57,14 @@ const free = vpns.filter((v) => v.free);
   <NetworkVisual />
 
   <section id="top" class="mx-auto max-w-6xl px-4 py-8">
-    <h2 class="font-display text-2xl font-bold">Топ-5 сервисов</h2>
+    <h2 class="font-display text-2xl font-bold">Топ-5 VPN-сервисов для России</h2>
     <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {top5.map((v) => <VpnCard vpn={v} />)}
     </div>
   </section>
 
   <section class="mx-auto max-w-6xl px-4 py-8">
-    <h2 class="font-display text-2xl font-bold">С полностью бесплатным тарифом</h2>
+    <h2 class="font-display text-2xl font-bold">Полностью бесплатные VPN-тарифы</h2>
     <p class="mt-2 text-[var(--color-muted)]">Постоянные бесплатные тарифы: без карты, без пробных дней — можно пользоваться месяцами.</p>
     <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {free.map((v) => <VpnCard vpn={v} />)}
@@ -72,7 +72,7 @@ const free = vpns.filter((v) => v.free);
   </section>
 
   <section class="mx-auto max-w-6xl px-4 py-8">
-    <h2 class="font-display text-2xl font-bold">Подборки под задачу</h2>
+    <h2 class="font-display text-2xl font-bold">Подборки бесплатных ВПН под задачу</h2>
     <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {landings.map((l) => (
         <a href={`/${l.slug}`} class="card p-4 font-semibold hover:border-[var(--color-accent)]">
@@ -110,6 +110,7 @@ const free = vpns.filter((v) => v.free);
       { '@type': 'Question', name: 'Какой VPN действительно бесплатный?', acceptedAnswer: { '@type': 'Answer', text: 'Proton VPN — безлимитный бесплатный тариф без рекламы. Windscribe и ZoogVPN дают 10 ГБ/мес, Planet VPN работает без регистрации.' } },
       { '@type': 'Question', name: 'Опасно ли пользоваться бесплатным VPN?', acceptedAnswer: { '@type': 'Answer', text: 'Опасны сервисы, зарабатывающие на продаже данных. В нашем рейтинге только сервисы с прозрачной политикой конфиденциальности.' } },
       { '@type': 'Question', name: 'Что дешевле бесплатного VPN?', acceptedAnswer: { '@type': 'Answer', text: 'Посуточная оплата Turandot (8 ₽/день только при использовании) и трафиковая модель Prostor (от 50 ₽ за 10 ГБ).' } },
+      { '@type': 'Question', name: 'Можно ли оплатить российской картой?', acceptedAnswer: { '@type': 'Answer', text: 'Да: Turandot, Bebra (МИР/СБП), HukVPN, EasyVPN, Knot VPN, AdGuard VPN, Amnezia и другие сервисы из каталога принимают карты РФ.' } },
     ],
   }} />
 </PageLayout>
