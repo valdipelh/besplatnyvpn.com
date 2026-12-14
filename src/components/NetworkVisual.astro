@@ -1,0 +1,348 @@
+---
+// src/components/NetworkVisual.astro — иллюстративный визуал сети Turandot:
+// точечная карта с узлами и анимированными «лучами», графики скоростей тарифов,
+// терминал пингов. Анимации чисто на CSS; скрипт только добавляет класс при
+// появлении блока во вьюпорте, чтобы анимации стартовали в момент показа.
+//
+// Важно: пинги — иллюстративные значения («типичные»), а не замеры:
+// фактическая задержка зависит от провайдера и времени суток.
+
+// Карта: точечная сетка 72×26 (колонка ≈ 5° долготы, строка ≈ 5.2° широты).
+// Суша задана диапазонами колонок для каждой строки — материки читаются,
+// но карта остаётся декоративной: узлы не привязаны к конкретным странам
+// (сервис сам выбирает серверный узел).
+const landRows: Array<Array<[number, number]>> = [
+  [[26, 31], [50, 55]], // Гренландия, острова Арктики
+  [[10, 22], [26, 32], [37, 38], [58, 62], [64, 68]], // канадская арктика, Шпицберген, Земля Франца-Иосифа
+  [[3, 8], [9, 25], [27, 32], [36, 40], [44, 70]], // Аляска, Канада, Скандинавия, север России
+  [[2, 8], [9, 24], [33, 34], [35, 40], [41, 71]], // Исландия, Скандинавия, Сибирь
+  [[2, 6], [10, 24], [34, 34], [35, 40], [41, 71]], // UK, Балтика, Сибирь
+  [[11, 24], [34, 35], [36, 44], [45, 71]], // Канада, Европа, Казахстан, Дальний Восток
+  [[11, 24], [34, 44], [45, 68]], // США/граница, Центральная Азия
+  [[11, 22], [33, 35], [37, 38], [40, 45], [46, 48], [49, 58], [59, 66], [67, 68]], // США, Иберия, Турция, Китай, Япония
+  [[12, 21], [33, 37], [40, 48], [50, 66], [67, 67]], // США, Магриб, Иран, Китай
+  [[13, 20], [33, 40], [42, 47], [48, 52], [53, 63]], // США, Сахара, Аравия, Индия
+  [[14, 18], [20, 22], [33, 41], [43, 47], [48, 52], [54, 61]], // Мексика, Куба, Индостан
+  [[15, 18], [21, 23], [33, 43], [44, 45], [48, 51], [54, 61]], // Карибский бассейн
+  [[17, 20], [32, 44], [48, 51], [54, 60], [62, 63]], // Центр. Америка, Африка, Индокитай
+  [[18, 20], [21, 27], [33, 45], [51, 51], [55, 58], [59, 62], [64, 66]], // Юго-Вост. Азия, Борнео
+  [[21, 29], [34, 46], [56, 64]], // Амазония, Африка, Индонезия
+  [[21, 29], [35, 45], [57, 65], [65, 66]], // Индонезия, Нов. Гвинея
+  [[21, 28], [35, 44], [58, 61], [64, 67]], // Ява, Нов. Гвинея
+  [[21, 28], [36, 44], [59, 65]], // север Австралии
+  [[22, 27], [36, 43], [46, 46], [59, 66]], // Мадагаскар, Австралия
+  [[22, 26], [37, 42], [46, 47], [58, 66]], // Австралия
+  [[22, 26], [38, 41], [59, 65]], // юг Австралии
+  [[23, 25], [39, 40], [60, 63], [68, 69]], // Новая Зеландия
+  [[23, 25], [62, 62], [67, 68]],
+  [[23, 25], [67, 67]],
+  [[23, 24]],
+  [[23, 24]], // Огненная Земля
+];
+
+const landDots = landRows.flatMap((ranges, y) =>
+  ranges.flatMap(([a, b]) =>
+    Array.from({ length: b - a + 1 }, (_, i) => ({ x: a + i, y })),
+  ),
+);
+
+// Узлы: точки на карте (координаты сетки) и «типичный» пинг, мс.
+const nodes = [
+  { x: 37, y: 6, ping: 24 },
+  { x: 40, y: 4, ping: 31 },
+  { x: 44, y: 8, ping: 38 },
+  { x: 49, y: 7, ping: 45 },
+  { x: 57, y: 13, ping: 57 },
+];
+// Точка «вы»: старт лучей
+const home = { x: 43, y: 5 };
+
+const CELL = 14; // px между точками сетки
+const W = 72 * CELL;
+const H = 26 * CELL;
+
+// Дуги от «вас» к узлам — квадратичные кривые с подъёмом
+const arcs = nodes.map((n) => {
+  const mx = (home.x + n.x) / 2 * CELL;
+  const my = Math.min(home.y, n.y) * CELL - 40;
+  return `M ${home.x * CELL} ${home.y * CELL} Q ${mx} ${my} ${n.x * CELL} ${n.y * CELL}`;
+});
+
+const plans = [
+  { name: 'Lite', speed: 15, note: '5 устройств · 300 ГБ/мес' },
+  { name: 'Standard', speed: 50, note: '15 устройств · 1 ТБ/мес' },
+  { name: 'PRO', speed: 100, note: '30 устройств · 3 ТБ/мес' },
+];
+const maxSpeed = Math.max(...plans.map((p) => p.speed));
+
+const pings = [
+  { host: 'node-01', ping: 24, jitter: '2 мс', loss: '0%' },
+  { host: 'node-02', ping: 31, jitter: '3 мс', loss: '0%' },
+  { host: 'node-03', ping: 38, jitter: '4 мс', loss: '0%' },
+  { host: 'node-04', ping: 45, jitter: '3 мс', loss: '0.2%' },
+  { host: 'node-05', ping: 57, jitter: '5 мс', loss: '0%' },
+];
+---
+
+<section class="netvisual mx-auto max-w-6xl px-4 py-12" aria-label="Визуализация работы сети Turandot VPN">
+  <div class="reveal">
+    <h2 class="font-display text-2xl font-bold md:text-3xl">
+      Как работает <span class="gradient-text">сеть Turandot</span>
+    </h2>
+    <p class="mt-3 max-w-2xl text-[var(--color-muted)]">
+      Один ключ — и сервис сам выбирает лучший узел, держит соединение и переподключается
+      при сбоях. Ниже — карта узлов, скорости тарифов и типичные задержки.
+    </p>
+  </div>
+
+  <!-- Карта -->
+  <div class="reveal card net-card mt-8 overflow-hidden p-4 md:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h3 class="font-display text-lg font-bold">Карта узлов</h3>
+      <span class="badge badge-accent">Автовыбор лучшего узла</span>
+    </div>
+    <div class="mt-4 overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        class="net-map mx-auto block h-auto w-full min-w-[640px]"
+        role="img"
+        aria-label="Схема сети: точки подключения соединяются с узлами анимированными лучами"
+      >
+        <!-- суша -->
+        <g fill="var(--color-border)">
+          {landDots.map((d) => (
+            <circle cx={d.x * CELL + CELL / 2} cy={d.y * CELL + CELL / 2} r="2.2" />
+          ))}
+        </g>
+
+        <!-- анимированные дуги -->
+        {arcs.map((d, i) => (
+          <g>
+            <path d={d} fill="none" stroke="var(--color-accent)" stroke-width="1.5" opacity="0.35" />
+            <path
+              d={d}
+              fill="none"
+              stroke="var(--color-accent-2)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-dasharray="60 620"
+              class="arc-run"
+              style={`animation-delay:${i * 0.9}s`}
+            />
+          </g>
+        ))}
+
+        <!-- узлы -->
+        {nodes.map((n, i) => (
+          <g class="node" style={`transform-origin:${n.x * CELL + CELL / 2}px ${n.y * CELL + CELL / 2}px; animation-delay:${i * 0.9}s`}>
+            <circle cx={n.x * CELL + CELL / 2} cy={n.y * CELL + CELL / 2} r="16" fill="var(--color-accent)" opacity="0.18" />
+            <circle cx={n.x * CELL + CELL / 2} cy={n.y * CELL + CELL / 2} r="5" fill="var(--color-accent-2)" />
+            <text x={n.x * CELL + CELL / 2} y={n.y * CELL + CELL / 2 - 14} text-anchor="middle" class="node-label">
+              {n.ping} мс
+            </text>
+          </g>
+        ))}
+
+        <!-- точка подключения -->
+        <g>
+          <circle cx={home.x * CELL + CELL / 2} cy={home.y * CELL + CELL / 2} r="6" fill="var(--color-gold)" />
+          <circle cx={home.x * CELL + CELL / 2} cy={home.y * CELL + CELL / 2} r="14" fill="none" stroke="var(--color-gold)" stroke-width="1.5" opacity="0.5" />
+          <text x={home.x * CELL + CELL / 2} y={home.y * CELL + CELL / 2 + 26} text-anchor="middle" class="node-label home-label">Вы</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-2">
+    <!-- Графики скоростей тарифов -->
+    <div class="reveal card net-card p-6">
+      <h3 class="font-display text-lg font-bold">Скорость по тарифам</h3>
+      <p class="mt-1 text-sm text-[var(--color-muted)]">Канал устройства по подписке, Мбит/с</p>
+      <div class="mt-5 space-y-5">
+        {plans.map((p, i) => (
+          <div>
+            <div class="mb-1.5 flex items-baseline justify-between gap-2">
+              <span class="font-semibold">{p.name}</span>
+              <span class="text-sm text-[var(--color-muted)]">{p.note}</span>
+              <span class="ml-auto font-display font-bold text-[var(--color-accent-2)]">{p.speed} <span class="text-xs font-normal text-[var(--color-muted)]">Мбит/с</span></span>
+            </div>
+            <div class="h-3 overflow-hidden rounded-full bg-[var(--color-surface-2)]">
+              <div
+                class="speed-bar h-full rounded-full"
+                style={`--w:${(p.speed / maxSpeed) * 100}%; animation-delay:${i * 0.25}s`}
+              ></div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p class="mt-4 text-xs text-[var(--color-muted)]">
+        Не пользовались днём — сутки вернутся на баланс: Lite от 8 ₽/день.
+      </p>
+    </div>
+
+    <!-- Терминал пингов -->
+    <div class="reveal card net-card overflow-hidden p-0">
+      <div class="flex items-center gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-2)] px-4 py-3">
+        <span class="dot-red"></span><span class="dot-yellow"></span><span class="dot-green"></span>
+        <span class="ml-2 text-sm text-[var(--color-muted)]">turandot — ping узлов</span>
+      </div>
+      <div class="terminal p-4 font-mono text-sm">
+        {pings.map((p, i) => (
+          <div class="term-line" style={`animation-delay:${0.3 + i * 0.35}s`}>
+            <span class="text-[var(--color-muted)]">$</span> ping <span class="text-[var(--color-accent-2)]">{p.host}</span>
+            <span class="line-ping">
+              → <span class={`font-bold ${p.ping <= 35 ? 'text-green-400' : p.ping <= 50 ? 'text-[var(--color-gold)]' : 'text-orange-400'}`}>{p.ping} мс</span>
+              <span class="text-[var(--color-muted)]"> джиттер {p.jitter} · потери {p.loss}</span>
+            </span>
+          </div>
+        ))}
+        <div class="term-line" style="animation-delay:2.2s">
+          <span class="text-[var(--color-muted)]">$</span> <span class="text-green-400">✓ лучший узел выбран автоматически</span>
+        </div>
+      </div>
+      <p class="border-t border-[var(--color-border)] px-4 py-3 text-xs text-[var(--color-muted)]">
+        Значения иллюстративные: фактический пинг зависит от вашего провайдера и времени суток.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* появление блоков при скролле */
+  .netvisual .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .netvisual .reveal.in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+
+  .net-map {
+    max-width: 100%;
+  }
+  .node-label {
+    font-size: 11px;
+    font-weight: 700;
+    fill: var(--color-accent-2);
+    font-family: var(--font-sans);
+  }
+  .home-label {
+    fill: var(--color-gold);
+  }
+
+  /* бегущий импульс по дуге — стартует, когда карта появилась во вьюпорте */
+  .netvisual .arc-run {
+    stroke-dashoffset: 680;
+  }
+  .netvisual .reveal.in .arc-run {
+    animation: arc-run 3.6s linear infinite;
+  }
+  @keyframes arc-run {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* пульсация узлов */
+  .netvisual .node > circle:first-child {
+    opacity: 0.18;
+  }
+  .netvisual .reveal.in .node > circle:first-child {
+    animation: node-pulse 3.6s ease-in-out infinite;
+  }
+  @keyframes node-pulse {
+    0%, 100% {
+      opacity: 0.12;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.3;
+      transform: scale(1.5);
+    }
+  }
+
+  /* полосы скорости */
+  .netvisual .speed-bar {
+    width: 0;
+    background: linear-gradient(90deg, var(--color-accent), var(--color-accent-2));
+  }
+  .netvisual .reveal.in .speed-bar {
+    animation: speed-grow 1.2s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  }
+  @keyframes speed-grow {
+    to {
+      width: var(--w);
+    }
+  }
+
+  /* терминал */
+  .netvisual .term-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    opacity: 0;
+  }
+  .netvisual .line-ping {
+    opacity: 0;
+  }
+  .netvisual .reveal.in .term-line {
+    animation: term-in 0.4s ease forwards;
+  }
+  .netvisual .reveal.in .line-ping {
+    animation: term-in 0.4s ease 0.5s forwards;
+  }
+  @keyframes term-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  .dot-red, .dot-yellow, .dot-green {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  .dot-red { background: #ef4444; }
+  .dot-yellow { background: var(--color-gold); }
+  .dot-green { background: #22c55e; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .netvisual .reveal {
+      opacity: 1;
+      transform: none;
+    }
+    .netvisual .arc-run,
+    .netvisual .node > circle:first-child,
+    .netvisual .speed-bar,
+    .netvisual .term-line,
+    .netvisual .line-ping {
+      animation: none;
+    }
+    .netvisual .speed-bar {
+      width: var(--w);
+    }
+    .netvisual .term-line,
+    .netvisual .line-ping {
+      opacity: 1;
+    }
+  }
+</style>
+
+<script>
+  // Анимации стартуют, когда блок появляется во вьюпорте
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      }
+    },
+    { threshold: 0.15 },
+  );
+  document.querySelectorAll('.netvisual .reveal').forEach((el) => io.observe(el));
+</script>

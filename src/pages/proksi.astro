@@ -1,0 +1,62 @@
+---
+// src/pages/proksi.astro
+import PageLayout from '../layouts/PageLayout.astro';
+import { proxies, vpns } from '../data/vpns';
+
+const byProvider = (slug: string) => vpns.find((v) => v.slug === slug);
+---
+
+<PageLayout
+  title="Прокси для России — бесплатные прокси и расширения (2026)"
+  description="Прокси для России: бесплатные браузерные расширения и прокси-сервисы. Windscribe, Proton, AdGuard, Planet VPN — лимиты, скорость, сравнение с VPN."
+>
+  <section class="mx-auto max-w-4xl px-4 py-12">
+    <h1 class="font-display text-3xl font-bold md:text-4xl">Прокси для России</h1>
+    <p class="mt-3 text-[var(--color-muted)]">
+      Прокси — легковесная альтернатива VPN: работает в браузере, не требует установки приложений и часто
+      бесплатен. Минус — защищён только трафик браузера, приложения и игры идут напрямую.
+    </p>
+
+    <div class="mt-8 space-y-4">
+      {proxies.map((p) => {
+        const vpn = byProvider(p.provider);
+        return (
+          <article class="card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-display text-lg font-bold">{p.name}</h2>
+              <span class="badge badge-accent">{p.free}</span>
+            </div>
+            <p class="mt-1 text-sm text-[var(--color-muted)]">{p.type}</p>
+            <p class="mt-3">{p.note}</p>
+            {vpn && (
+              <div class="mt-4 flex flex-wrap gap-3">
+                <a href={vpn.promoUrl} rel="nofollow sponsored noopener" target="_blank" class="btn-primary !px-4 !py-2 text-sm">Открыть {vpn.name}</a>
+                <a href={`/vpn/${vpn.slug}`} class="btn-secondary !px-4 !py-2 text-sm">Обзор</a>
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+
+    <h2 class="mt-12 font-display text-2xl font-bold">Прокси или VPN — что выбрать?</h2>
+    <div class="mt-4 grid gap-4 md:grid-cols-2">
+      <div class="card p-5">
+        <h3 class="font-semibold">Берите прокси, если:</h3>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--color-muted)]">
+          <li>нужен только YouTube и сайты в браузере</li>
+          <li>не хотите ставить приложения</li>
+          <li>нужен нулевой бюджет</li>
+        </ul>
+      </div>
+      <div class="card p-5">
+        <h3 class="font-semibold">Берите VPN, если:</h3>
+        <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--color-muted)]">
+          <li>нужен Telegram-приложение, игры, весь трафик</li>
+          <li>важна скорость и шифрование</li>
+          <li>хотите маршрутизацию: банки напрямую, остальное через VPN</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</PageLayout>

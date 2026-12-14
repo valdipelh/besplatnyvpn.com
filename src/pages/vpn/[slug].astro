@@ -1,0 +1,140 @@
+---
+// src/pages/vpn/[slug].astro — карточка каждого VPN-сервиса
+import PageLayout from '../../layouts/PageLayout.astro';
+import JsonLd from '../../components/JsonLd.astro';
+import VpnCard from '../../components/VpnCard.astro';
+import NetworkVisual from '../../components/NetworkVisual.astro';
+import { vpns, rating, type Vpn } from '../../data/vpns';
+
+export function getStaticPaths() {
+  return vpns.map((v) => ({ params: { slug: v.slug }, props: { vpn: v } }));
+}
+
+const { vpn } = Astro.props as { vpn: Vpn };
+const r = rating(vpn);
+const similar = vpns
+  .filter((x) => x.slug !== vpn.slug)
+  .sort((a, b) => {
+    const ta = a.tags.filter((t) => vpn.tags.includes(t)).length;
+    const tb = b.tags.filter((t) => vpn.tags.includes(t)).length;
+    return tb - ta || rating(b) - rating(a);
+  })
+  .slice(0, 3);
+
+function fmt(date: string) {
+  return new Date(date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+---
+
+<PageLayout
+  title={`${vpn.name} — обзор, цены и отзывы (2026)`}
+  description={`${vpn.name}: ${vpn.description} Цена от ${vpn.priceFrom === 0 ? '0 ₽ (бесплатный тариф)' : `${vpn.priceFrom} ₽/мес`}. Плюсы, минусы и отзывы пользователей.`}
+>
+  <JsonLd data={{
+    '@type': 'Product',
+    name: vpn.name,
+    description: vpn.description,
+    url: new URL(`/vpn/${vpn.slug}`, Astro.site).href,
+    ...(vpn.reviews.length > 0 && {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: +(vpn.reviews.reduce((s, x) => s + x.rating, 0) / vpn.reviews.length).toFixed(1),
+        reviewCount: vpn.reviews.length,
+        bestRating: 5,
+        worstRating: 1,
+      },
+      review: vpn.reviews.slice(0, 3).map((rev) => ({
+        '@type': 'Review',
+        author: { '@type': 'Person', name: rev.author },
+        datePublished: rev.date,
+        reviewBody: rev.text,
+        reviewRating: { '@type': 'Rating', ratingValue: rev.rating, bestRating: 5, worstRating: 1 },
+      })),
+    }),
+    offers: { '@type': 'Offer', price: vpn.priceFrom, priceCurrency: 'RUB', url: vpn.siteUrl },
+  }} />
+
+  <section class="mx-auto max-w-4xl px-4 py-12">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="font-display text-3xl font-bold md:text-4xl">{vpn.name}</h1>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {vpn.isOur && <span class="badge badge-accent">Наш сервис</span>}
+          {vpn.isPartner && <span class="badge badge-accent">Выбор редакции</span>}
+          {vpn.free && <span class="badge">Бесплатный тариф</span>}
+          <span class="badge">{vpn.type === 'vpn' ? 'VPN' : 'Прокси'}</span>
+        </div>
+      </div>
+      <div class="text-center">
+        <p class="font-display text-4xl font-bold text-[var(--color-gold)]">{r}</p>
+        <p class="text-xs text-[var(--color-muted)]">оценка цена/качество из 10</p>
+      </div>
+    </div>
+
+    <p class="mt-6 text-lg">{vpn.description}</p>
+
+    <div class="mt-6 flex flex-wrap gap-3">
+      <a href={vpn.promoUrl} rel="nofollow sponsored noopener" target="_blank" class="btn-primary">{vpn.cta}</a>
+      {vpn.telegramBot && <a href={vpn.telegramBot} rel="nofollow noopener" target="_blank" class="btn-secondary">Telegram-бот</a>}
+    </div>
+
+    {vpn.isOur && <NetworkVisual />}
+
+    <h2 class="mt-12 font-display text-2xl font-bold">Характеристики</h2>
+    <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+      {[
+        ['Цена', vpn.priceNote],
+        ['Бесплатно', vpn.freeInfo],
+        ['Скорость', vpn.speed],
+        ['Устройства', vpn.devices],
+        ['Трафик', vpn.traffic],
+        ['Локации', vpn.countries],
+        ['Протоколы', vpn.protocols],
+        ['Оплата РФ', vpn.paymentRu],
+      ].map(([k, val]) => (
+        <div class="card p-3">
+          <dt class="text-xs text-[var(--color-muted)]">{k}</dt>
+          <dd class="font-semibold">{val}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <div class="mt-8 grid gap-4 md:grid-cols-2">
+      <div class="card p-5">
+        <h2 class="font-display text-xl font-bold text-green-400">Плюсы</h2>
+        <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm">
+          {vpn.pros.map((p) => <li>{p}</li>)}
+        </ul>
+      </div>
+      <div class="card p-5">
+        <h2 class="font-display text-xl font-bold text-red-400">Минусы</h2>
+        <ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[var(--color-muted)]">
+          {vpn.cons.map((c) => <li>{c}</li>)}
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="mt-12 font-display text-2xl font-bold">Отзывы ({vpn.reviews.length})</h2>
+    <div class="mt-4 space-y-4">
+      {vpn.reviews.map((rev) => (
+        <article class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <span class="font-semibold">{rev.author}</span>
+              <span class="text-[var(--color-gold)]" aria-label={`Оценка ${rev.rating} из 5`}>
+                {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
+              </span>
+            </div>
+            <span class="text-xs text-[var(--color-muted)]">{fmt(rev.date)} · {rev.source}</span>
+          </div>
+          <p class="mt-3">{rev.text}</p>
+        </article>
+      ))}
+    </div>
+
+    <h2 class="mt-12 font-display text-2xl font-bold">Похожие сервисы</h2>
+    <div class="mt-4 grid gap-5 md:grid-cols-3">
+      {similar.map((s) => <VpnCard vpn={s} />)}
+    </div>
+  </section>
+</PageLayout>

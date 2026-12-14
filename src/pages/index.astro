@@ -1,0 +1,115 @@
+---
+// src/pages/index.astro
+import PageLayout from '../layouts/PageLayout.astro';
+import VpnCard from '../components/VpnCard.astro';
+import NetworkVisual from '../components/NetworkVisual.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { vpns, rating, landings } from '../data/vpns';
+
+// Партнёры и наш сервис — в топе, далее по рейтингу
+const tier = (v: (typeof vpns)[number]) => (v.isOur ? 2 : v.isPartner ? 1 : 0);
+const sorted = [...vpns].sort((a, b) => {
+  const ta = tier(a);
+  const tb = tier(b);
+  if (ta !== tb) return tb - ta;
+  return rating(b) - rating(a);
+});
+const top5 = sorted.slice(0, 5);
+const free = vpns.filter((v) => v.free);
+---
+
+<PageLayout
+  title="Бесплатный VPN — рейтинг 2026: VPN и прокси для России, сравнение цены и качества"
+  description="Бесплатный VPN: честный рейтинг VPN и прокси-сервисов для России. Сравнение цены и качества, отзывы, подборки для ПК, Android, iPhone, Telegram и YouTube."
+>
+  <JsonLd data={{
+    '@type': 'WebSite',
+    name: 'Бесплатный VPN',
+    url: Astro.site?.href,
+    description: 'Каталог VPN и прокси-сервисов для России: сравнение цены и качества, отзывы.',
+  }} />
+  <JsonLd data={{
+    '@type': 'ItemList',
+    name: 'Рейтинг VPN-сервисов',
+    itemListElement: top5.map((v, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: v.name,
+      url: new URL(`/vpn/${v.slug}`, Astro.site).href,
+    })),
+  }} />
+
+  <section class="mx-auto max-w-6xl px-4 pb-12 pt-16 text-center">
+    <p class="badge badge-accent mx-auto">Обновлено: декабрь 2026</p>
+    <h1 class="mx-auto mt-4 max-w-3xl font-display text-4xl font-bold leading-tight md:text-5xl">
+      <span class="gradient-text">Бесплатный VPN</span> — весь каталог VPN и прокси для России
+    </h1>
+    <p class="mx-auto mt-4 max-w-2xl text-lg text-[var(--color-muted)]">
+      {vpns.length} сервисов с ценами, лимитами и отзывами. Сравнение цена/качество по открытым критериям,
+      подборки для ПК, Android, iPhone, браузера, Telegram и YouTube.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <a href="#top" class="btn-primary">Смотреть рейтинг</a>
+      <a href="/sravnenie" class="btn-secondary">Сравнение цена/качество</a>
+    </div>
+  </section>
+
+  <NetworkVisual />
+
+  <section id="top" class="mx-auto max-w-6xl px-4 py-8">
+    <h2 class="font-display text-2xl font-bold">Топ-5 сервисов</h2>
+    <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {top5.map((v) => <VpnCard vpn={v} />)}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-8">
+    <h2 class="font-display text-2xl font-bold">С полностью бесплатным тарифом</h2>
+    <p class="mt-2 text-[var(--color-muted)]">Постоянные бесплатные тарифы: без карты, без пробных дней — можно пользоваться месяцами.</p>
+    <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {free.map((v) => <VpnCard vpn={v} />)}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 py-8">
+    <h2 class="font-display text-2xl font-bold">Подборки под задачу</h2>
+    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {landings.map((l) => (
+        <a href={`/${l.slug}`} class="card p-4 font-semibold hover:border-[var(--color-accent)]">
+          {l.h1}
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 py-12">
+    <h2 class="font-display text-2xl font-bold">Частые вопросы</h2>
+    <div class="mt-6 space-y-4">
+      <details class="card p-4">
+        <summary class="cursor-pointer font-semibold">Какой VPN действительно бесплатный?</summary>
+        <p class="mt-2 text-sm text-[var(--color-muted)]">Proton VPN — безлимитный бесплатный тариф без рекламы (ограничены скорость и локации). Windscribe и ZoogVPN дают 10 ГБ/мес, Planet VPN работает без регистрации.</p>
+      </details>
+      <details class="card p-4">
+        <summary class="cursor-pointer font-semibold">Опасно ли пользоваться бесплатным VPN?</summary>
+        <p class="mt-2 text-sm text-[var(--color-muted)]">Опасны сервисы, зарабатывающие на продаже данных. В рейтинге только сервисы с внятной политикой конфиденциальности; Proton — open-source с независимыми аудитами.</p>
+      </details>
+      <details class="card p-4">
+        <summary class="cursor-pointer font-semibold">Что дешевле бесплатного?</summary>
+        <p class="mt-2 text-sm text-[var(--color-muted)]">Посуточная оплата Turandot: 8 ₽ списывается только за день, когда вы пользовались VPN — не пользовались, сутки вернулись на баланс. Prostor берёт только за трафик — от 50 ₽ за 10 ГБ.</p>
+      </details>
+      <details class="card p-4">
+        <summary class="cursor-pointer font-semibold">Можно ли оплатить российской картой?</summary>
+        <p class="mt-2 text-sm text-[var(--color-muted)]">Да: Turandot, Bebra (МИР/СБП), HukVPN, EasyVPN, Knot VPN, AdGuard VPN, Amnezia и другие сервисы из каталога принимают карты РФ.</p>
+      </details>
+    </div>
+  </section>
+
+  <JsonLd data={{
+    '@type': 'FAQPage',
+    mainEntity: [
+      { '@type': 'Question', name: 'Какой VPN действительно бесплатный?', acceptedAnswer: { '@type': 'Answer', text: 'Proton VPN — безлимитный бесплатный тариф без рекламы. Windscribe и ZoogVPN дают 10 ГБ/мес, Planet VPN работает без регистрации.' } },
+      { '@type': 'Question', name: 'Опасно ли пользоваться бесплатным VPN?', acceptedAnswer: { '@type': 'Answer', text: 'Опасны сервисы, зарабатывающие на продаже данных. В нашем рейтинге только сервисы с прозрачной политикой конфиденциальности.' } },
+      { '@type': 'Question', name: 'Что дешевле бесплатного VPN?', acceptedAnswer: { '@type': 'Answer', text: 'Посуточная оплата Turandot (8 ₽/день только при использовании) и трафиковая модель Prostor (от 50 ₽ за 10 ГБ).' } },
+    ],
+  }} />
+</PageLayout>

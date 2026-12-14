@@ -1,0 +1,40 @@
+# Зависимости
+node_modules/
+
+# Сборка Astro
+dist/
+.astro/
+
+# Секреты и окружение (никогда не коммитим)
+.env
+.env.*
+!.env.example
+
+# Ключи и сертификаты
+*.pem
+*.key
+*.crt
+*.p12
+id_rsa*
+known_hosts
+
+# Конфиги деплоя и публикации (общие шаблоны, без конкретики)
+.deploy*
+deploy.config.*
+*.tfvars
+.coolify/
+.vercel/
+.netlify/
+.wrangler/
+fleet.json
+
+# Логи и временные файлы
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Редакторы
+.vscode/*
+!.vscode/extensions.json
+.idea/

@@ -1,0 +1,30 @@
+---
+// src/pages/catalog.astro
+import PageLayout from '../layouts/PageLayout.astro';
+import VpnCard from '../components/VpnCard.astro';
+import { vpns, rating } from '../data/vpns';
+
+const tier = (v: (typeof vpns)[number]) => (v.isOur ? 2 : v.isPartner ? 1 : 0);
+const sorted = [...vpns].sort((a, b) => {
+  const ta = tier(a);
+  const tb = tier(b);
+  if (ta !== tb) return tb - ta;
+  return rating(b) - rating(a);
+});
+---
+
+<PageLayout
+  title="Каталог VPN для России — все сервисы с ценами и отзывами (2026)"
+  description={`Полный каталог VPN-сервисов: ${vpns.length} проектов с ценами, лимитами трафика, платформами и отзывами. Работающие в России.`}
+>
+  <section class="mx-auto max-w-6xl px-4 py-12">
+    <h1 class="font-display text-3xl font-bold md:text-4xl">Каталог VPN-сервисов</h1>
+    <p class="mt-3 max-w-2xl text-[var(--color-muted)]">
+      Все сервисы из нашего обзора: цены, лимиты, платформы, оплата российскими картами и отзывы.
+      Сервисы с пометкой «Выбор редакции» — лидеры по соотношению цены и качества.
+    </p>
+    <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {sorted.map((v) => <VpnCard vpn={v} />)}
+    </div>
+  </section>
+</PageLayout>

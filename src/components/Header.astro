@@ -1,0 +1,21 @@
+---
+// src/components/Header.astro
+const links = [
+  { href: '/catalog', label: 'Каталог' },
+  { href: '/sravnenie', label: 'Сравнение' },
+  { href: '/otzyvy', label: 'Отзывы' },
+  { href: '/proksi', label: 'Прокси' },
+];
+---
+
+<header class="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-bg)]/90 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+    <a href="/" class="font-display text-lg font-bold">
+      <span class="gradient-text">Бесплатный</span>VPN
+    </a>
+    <nav aria-label="Основная навигация" class="hidden gap-6 text-sm font-semibold text-[var(--color-muted)] md:flex">
+      {links.map((l) => <a href={l.href} class="hover:text-[var(--color-text)]">{l.label}</a>)}
+    </nav>
+    <a href="/besplatnyy-vpn" class="btn-primary !px-4 !py-2 text-sm">Бесплатный VPN</a>
+  </div>
+</header>

@@ -1,0 +1,39 @@
+---
+// src/components/Footer.astro
+import { landings } from '../data/vpns';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-16 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+  <div class="mx-auto max-w-6xl px-4 py-10">
+    <div class="grid gap-8 md:grid-cols-3">
+      <div>
+        <p class="font-display text-lg font-bold"><span class="gradient-text">Бесплатный</span>VPN</p>
+        <p class="mt-2 text-sm text-[var(--color-muted)]">
+          Независимый каталог VPN и прокси-сервисов для России: цены, лимиты, отзывы и сравнение цена/качество.
+        </p>
+      </div>
+      <nav aria-label="Подборки">
+        <p class="font-semibold">Подборки</p>
+        <ul class="mt-2 space-y-1 text-sm text-[var(--color-muted)]">
+          {landings.slice(0, 6).map((l) => (
+            <li><a href={`/${l.slug}`} class="hover:text-[var(--color-text)]">{l.key}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <nav aria-label="Разделы">
+        <p class="font-semibold">Разделы</p>
+        <ul class="mt-2 space-y-1 text-sm text-[var(--color-muted)]">
+          <li><a href="/catalog" class="hover:text-[var(--color-text)]">Каталог VPN</a></li>
+          <li><a href="/sravnenie" class="hover:text-[var(--color-text)]">Сравнение цена/качество</a></li>
+          <li><a href="/otzyvy" class="hover:text-[var(--color-text)]">Отзывы</a></li>
+          <li><a href="/proksi" class="hover:text-[var(--color-text)]">Прокси</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p class="mt-8 border-t border-[var(--color-border)] pt-6 text-xs text-[var(--color-muted)]">
+      © {year} besplatnyvpn.com. Часть ссылок — партнёрские: это не влияет на позиции в рейтинге, оценки считаются по открытым критериям. Цены и условия проверяйте на сайтах сервисов.
+    </p>
+  </div>
+</footer>

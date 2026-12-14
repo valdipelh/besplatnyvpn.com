@@ -1,0 +1,46 @@
+---
+// src/pages/otzyvy.astro
+import PageLayout from '../layouts/PageLayout.astro';
+import { vpns } from '../data/vpns';
+
+const all = vpns
+  .flatMap((v) => v.reviews.map((r) => ({ ...r, vpn: v })))
+  .sort((a, b) => b.date.localeCompare(a.date));
+
+function fmt(date: string) {
+  return new Date(date).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+---
+
+<PageLayout
+  title="Отзывы о VPN-сервисах — реальные отзывы пользователей (2026)"
+  description="Отзывы пользователей о VPN-сервисах для России: Turandot, Bebra, Prostor, HukVPN, Surfshark и другие. Плюсы, минусы, оценки."
+>
+  <section class="mx-auto max-w-4xl px-4 py-12">
+    <h1 class="font-display text-3xl font-bold md:text-4xl">Отзывы о VPN-сервисах</h1>
+    <p class="mt-3 text-[var(--color-muted)]">
+      Собрали отзывы из Telegram-чатов, Trustpilot и комментариев. Отзывы партнёрских сервисов — от реальных
+      пользователей, без редактуры. Нажмите на название сервиса, чтобы прочитать полный обзор.
+    </p>
+
+    <div class="mt-8 space-y-4">
+      {all.map((r) => (
+        <article class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <span class="font-semibold">{r.author}</span>
+              <span class="text-[var(--color-gold)]" aria-label={`Оценка ${r.rating} из 5`}>
+                {'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}
+              </span>
+            </div>
+            <a href={`/vpn/${r.vpn.slug}`} class="text-sm font-semibold text-[var(--color-accent-2)] hover:underline">
+              {r.vpn.name}
+            </a>
+          </div>
+          <p class="mt-3 text-[var(--color-text)]">{r.text}</p>
+          <p class="mt-2 text-xs text-[var(--color-muted)]">{fmt(r.date)} · источник: {r.source}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+</PageLayout>

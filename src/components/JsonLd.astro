@@ -1,0 +1,11 @@
+---
+// src/components/JsonLd.astro
+interface Props {
+  data: Record<string, unknown>;
+}
+
+const { data } = Astro.props;
+const schema = { '@context': 'https://schema.org', ...data };
+---
+
+<script type="application/ld+json" set:html={JSON.stringify(schema)} />

@@ -1,0 +1,85 @@
+---
+// src/pages/[landing].astro — посадочные страницы под поисковые ключи
+import PageLayout from '../layouts/PageLayout.astro';
+import JsonLd from '../components/JsonLd.astro';
+import VpnCard from '../components/VpnCard.astro';
+import { vpns, rating, landings, type Landing } from '../data/vpns';
+
+export function getStaticPaths() {
+  // Резервируем маршруты, занятые реальными страницами
+  const reserved = ['catalog', 'sravnenie', 'otzyvy', 'proksi', 'vpn'];
+  return landings
+    .filter((l) => !reserved.includes(l.slug))
+    .map((l) => ({ params: { landing: l.slug }, props: { landing: l } }));
+}
+
+const { landing } = Astro.props as { landing: Landing };
+
+// Подборка: сначала бесплатные (если freeFirst), затем совпадение по тегам, затем партнёры, потом рейтинг
+const selected = [...vpns]
+  .sort((a, b) => {
+    if (landing.freeFirst) {
+      const fa = a.free ? 1 : 0;
+      const fb = b.free ? 1 : 0;
+      if (fa !== fb) return fb - fa;
+    }
+    const ta = a.tags.includes('russia') && landing.tags.includes('russia') ? 1 : 0;
+    const tb = b.tags.includes('russia') && landing.tags.includes('russia') ? 1 : 0;
+    const tierA = a.isOur ? 2 : a.isPartner ? 1 : 0;
+    const tierB = b.isOur ? 2 : b.isPartner ? 1 : 0;
+    if (tierA !== tierB) return tierB - tierA;
+    if (ta !== tb) return tb - ta;
+    return rating(b) - rating(a);
+  })
+  .slice(0, 6);
+---
+
+<PageLayout title={landing.title} description={landing.description}>
+  <JsonLd data={{
+    '@type': 'FAQPage',
+    mainEntity: landing.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  }} />
+
+  <section class="mx-auto max-w-4xl px-4 py-12">
+    <h1 class="font-display text-3xl font-bold leading-tight md:text-4xl">{landing.h1}</h1>
+    <p class="mt-4 text-lg text-[var(--color-muted)]">{landing.intro}</p>
+
+    <div class="mt-6 space-y-4">
+      {landing.body.map((p) => <p>{p}</p>)}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-4 pb-8">
+    <h2 class="font-display text-2xl font-bold">Что выбрать: подборка под этот запрос</h2>
+    <div class="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {selected.map((v) => <VpnCard vpn={v} />)}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-3xl px-4 py-12">
+    <h2 class="font-display text-2xl font-bold">Частые вопросы</h2>
+    <div class="mt-6 space-y-4">
+      {landing.faq.map((f) => (
+        <details class="card p-4">
+          <summary class="cursor-pointer font-semibold">{f.q}</summary>
+          <p class="mt-2 text-sm text-[var(--color-muted)]">{f.a}</p>
+        </details>
+      ))}
+    </div>
+    <div class="card mt-10 p-6 text-center">
+      <h2 class="font-display text-xl font-bold">Сомневаетесь? Начните с дешёвого</h2>
+      <p class="mt-2 text-sm text-[var(--color-muted)]">
+        Turandot: 8 ₽ только за день использования — не включали VPN, сутки вернулись на баланс.
+        Prostor: от 50 ₽ за 10 ГБ. Проверьте качество, не переплачивая за месяц.
+      </p>
+      <div class="mt-4 flex flex-wrap justify-center gap-3">
+        <a href="https://t.me/vpnstarpbot" rel="nofollow noopener" target="_blank" class="btn-primary">Turandot — бот</a>
+        <a href="https://t.me/vpn_prostor_bot?start=p_E48114EA" rel="nofollow noopener" target="_blank" class="btn-secondary">Prostor — бот</a>
+      </div>
+    </div>
+  </section>
+</PageLayout>

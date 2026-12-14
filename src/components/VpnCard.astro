@@ -1,0 +1,47 @@
+---
+// src/components/VpnCard.astro
+import type { Vpn } from '../data/vpns';
+import { rating } from '../data/vpns';
+
+interface Props {
+  vpn: Vpn;
+}
+
+const { vpn } = Astro.props;
+const r = rating(vpn);
+---
+
+<article class="card flex flex-col p-5">
+  <div class="flex items-start justify-between gap-3">
+    <div>
+      <h3 class="font-display text-lg font-bold">
+        <a href={`/vpn/${vpn.slug}`} class="hover:text-[var(--color-accent-2)]">{vpn.name}</a>
+      </h3>
+      <div class="mt-2 flex flex-wrap gap-2">
+        {vpn.isOur && <span class="badge badge-accent">№1 в рейтинге</span>}
+        {vpn.isOur && <span class="badge">Наш сервис</span>}
+        {vpn.isPartner && <span class="badge badge-accent">Выбор редакции</span>}
+        {vpn.free && <span class="badge">Есть бесплатный тариф</span>}
+        {vpn.freeInfo && !vpn.free && <span class="badge">{vpn.freeInfo.split('.')[0]}</span>}
+      </div>
+    </div>
+    <div class="shrink-0 text-center">
+      <p class="font-display text-2xl font-bold text-[var(--color-gold)]">{r}</p>
+      <p class="text-xs text-[var(--color-muted)]">из 10</p>
+    </div>
+  </div>
+
+  <p class="mt-3 text-sm text-[var(--color-muted)]">{vpn.description}</p>
+
+  <dl class="mt-4 grid grid-cols-2 gap-2 text-sm">
+    <div><dt class="text-xs text-[var(--color-muted)]">Цена</dt><dd class="font-semibold">{vpn.priceFrom === 0 ? '0 ₽' : `от ${vpn.priceFrom} ₽/мес`}</dd></div>
+    <div><dt class="text-xs text-[var(--color-muted)]">Трафик</dt><dd class="font-semibold">{vpn.traffic}</dd></div>
+    <div><dt class="text-xs text-[var(--color-muted)]">Устройства</dt><dd class="font-semibold">{vpn.devices}</dd></div>
+    <div><dt class="text-xs text-[var(--color-muted)]">Оплата РФ</dt><dd class="font-semibold">{vpn.paymentRu}</dd></div>
+  </dl>
+
+  <div class="mt-4 flex flex-wrap gap-3">
+    <a href={vpn.promoUrl} rel="nofollow sponsored noopener" target="_blank" class="btn-primary !px-4 !py-2 text-sm">{vpn.cta}</a>
+    <a href={`/vpn/${vpn.slug}`} class="btn-secondary !px-4 !py-2 text-sm">Обзор и отзывы</a>
+  </div>
+</article>
